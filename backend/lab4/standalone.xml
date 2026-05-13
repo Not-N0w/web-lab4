@@ -160,11 +160,11 @@
                     </security>
                 </datasource>
                 <datasource jndi-name="java:jboss/datasources/PostgresDS" pool-name="PostgresDS" enabled="true" use-java-context="true">
-                    <connection-url>jdbc:postgresql://db:5432/lab4_db</connection-url>
+                    <connection-url>${env.JDBC_URL:jdbc:postgresql://host.docker.internal:5432/lab4_db}</connection-url>
                     <driver>postgresql</driver>
                     <security>
-                        <user-name>postgres</user-name>
-                        <password>postgres</password>
+                        <user-name>${env.JDBC_USER:postgres}</user-name>
+                        <password>${env.JDBC_PASSWORD:postgres}</password>
                     </security>
                 </datasource>
                 <drivers>
