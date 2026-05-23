@@ -2,7 +2,7 @@ package selenium.tests;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import resources.ConfProperties;
+import selenium.resources.ConfProperties;
 import selenium.pages.HomePage;
 import selenium.pages.LoginPage;
 
@@ -30,6 +30,8 @@ public class HitTest extends selenium.tests.BaseTest {
         homePage.setY("0.5");
         homePage.hit();
 
+        homePage.waitForTableUpdate(homePage.getTableContent());
+
         String x = homePage.getHitFieldTitle(0,0);
         String y = homePage.getHitFieldTitle(0,1);
         String r = homePage.getHitFieldTitle(0,2);
@@ -47,6 +49,8 @@ public class HitTest extends selenium.tests.BaseTest {
         homePage.setX("1");
         homePage.setY("1");
         homePage.hit();
+
+        homePage.waitForTableUpdate(homePage.getTableContent());
 
         String x = homePage.getHitFieldTitle(0,0);
         String y = homePage.getHitFieldTitle(0,1);

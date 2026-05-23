@@ -1,7 +1,7 @@
 package selenium.tests;
 
 import org.junit.jupiter.api.Test;
-import resources.ConfProperties;
+import selenium.resources.ConfProperties;
 import selenium.pages.HomePage;
 import selenium.pages.LoginPage;
 import selenium.pages.RegistrationPage;

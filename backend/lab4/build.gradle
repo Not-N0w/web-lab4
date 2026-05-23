@@ -1,93 +1,132 @@
-plugins {
-    id 'java'
+def dependenciesPath = "$projectDir/libs"
+def diffFilePath = "$projectDir/diff.params"
+
+tasks.register("clean", Exec) {
+    group = "lab3"
+    commandLine "rm", "-rf", "$projectDir/build"
 }
 
-group = 'com.github.not.n0w'
-version = '1.0-SNAPSHOT'
+tasks.register("compile", Exec) {
+    group = "lab3"
+
+    def sources = fileTree("$projectDir/src/main/java").matching { include "**/*.java" }
+    def buildDir = "$projectDir/build/classes"
+
+    def cp = fileTree("${dependenciesPath}").matching {exclude "processors/**"}
+                        .files
+                        .collect()
+                        .join(":")
+
+    def pp = fileTree("${dependenciesPath}").matching {include "processors/**"}
+            .files
+            .collect()
+            .join(":")
 
 
-repositories {
-    mavenCentral()
+    doFirst {
+        mkdir buildDir
+    }
+    def args = ["javac", "-d", buildDir,
+                "-cp", cp,
+                "--processor-path", pp]
+    args.addAll(sources.files.collect { it.absolutePath })
+    commandLine args
 }
 
-dependencies {
-    compileOnly("javax.servlet:javax.servlet-api:4.0.1")
-    implementation("org.springframework:spring-webmvc:5.3.30")
-    implementation("org.springframework:spring-context:5.3.30")
-    implementation("org.springframework:spring-beans:5.3.30")
-    implementation("org.springframework.security:spring-security-config:5.8.11")
-    implementation("org.springframework.security:spring-security-web:5.8.11")
-    implementation("org.springframework.security:spring-security-oauth2-resource-server:5.8.11")
-    implementation("org.springframework.security:spring-security-oauth2-jose:5.8.11")
-    implementation("org.springframework.security:spring-security-oauth2-client:5.8.11")
-    implementation("org.springframework.data:spring-data-jpa:2.7.0")
-    implementation("org.springframework.data:spring-data-commons:2.7.0")
-    implementation("javax.persistence:javax.persistence-api:2.2")
-    implementation("org.hibernate:hibernate-core:5.6.0.Final")
-    implementation 'org.mapstruct:mapstruct:1.5.5.Final'
-    annotationProcessor 'org.mapstruct:mapstruct-processor:1.5.5.Final'
-    compileOnly("org.projectlombok:lombok:1.18.42")
-    annotationProcessor("org.projectlombok:lombok:1.18.42")
-    implementation "org.springframework:spring-websocket:5.3.30"
-    implementation "org.springframework:spring-context-support:5.3.30"
-    implementation "org.springframework:spring-messaging:5.3.30"
-
-    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
-    testImplementation 'org.junit.jupiter:junit-jupiter-params:5.10.2'
-    testImplementation 'org.mockito:mockito-core:5.11.0'
-    testImplementation 'org.mockito:mockito-junit-jupiter:5.11.0'
-    testImplementation("io.rest-assured:spring-mock-mvc:3.0.0")
-    testImplementation 'org.springframework:spring-test:5.3.30'
-    testImplementation 'org.springframework:spring-webmvc:5.3.30'
-    testImplementation 'javax.servlet:javax.servlet-api:4.0.1'
-    testImplementation 'com.fasterxml.jackson.core:jackson-databind:2.15.2'
-    testImplementation 'com.jayway.jsonpath:json-path:2.8.0'
-    implementation("org.seleniumhq.selenium:selenium-java:4.43.0")
-}
-
-
-
-tasks.register('compile', JavaCompile) {
-    group = 'lab3'
-    dependsOn 'classes'
-}
-
-tasks.named('build') {
-    group = 'lab3'
-
+tasks.register("build", Exec) {
+    group = "lab3"
     dependsOn 'compile'
-    dependsOn 'jar'
+
+    doFirst {
+        mkdir "$buildDir/war/WEB-INF"
+        mkdir "$buildDir/war/WEB-INF/lib"
+        mkdir "$buildDir/libs"
+
+        copy {
+            from "$buildDir/classes"
+            into "$buildDir/war/WEB-INF/classes"
+        }
+        copy {
+            from "$projectDir/src/main/webapp/WEB-INF/"
+            into "$buildDir/war/WEB-INF/"
+        }
+        copy {
+            from "$projectDir/libs/runtime"
+            into "$buildDir/war/WEB-INF/lib/"
+        }
+    }
+
+    commandLine "jar", "-cf", "$buildDir/libs/webapp.war", "-C", "$buildDir/war", "."
 }
 
-tasks.named('clean') {
-    group = 'lab3'
+
+tasks.register("compile-tests", Exec) {
+    group = "lab3"
+    dependsOn "compile"
+
+    doFirst {
+        mkdir "$buildDir/testClasses"
+    }
+
+    def testSources = fileTree("$projectDir/src/test/java").matching {
+        include "**/*.java"
+        exclude "**/selenium/**"
+    }
+
+    def testDeps = fileTree("$dependenciesPath/tests/").matching { include( "*.jar")}
+    def sourcesDeps = fileTree("$dependenciesPath/runtime/")
+
+    def cp = ["$buildDir/classes"] + testDeps.files.collect {it.absolutePath} + sourcesDeps.files.collect {it.absolutePath}
+
+    def args = ["javac", "-d", "$buildDir/testClasses",
+                "-cp", cp.join(":")
+    ]
+    args.addAll(testSources.files.collect {it.absolutePath})
+    commandLine args
+}
+
+tasks.register("test", Exec) {
+    group = "lab3"
+    dependsOn "compile-tests"
+    dependsOn "build"
+
+    def testDeps = fileTree("$dependenciesPath/tests/").matching { include( "*.jar")}
+    def sourcesDeps = fileTree("$dependenciesPath/runtime/")
+
+    def cp = ["$buildDir/testClasses", "$buildDir/classes"] +
+            testDeps.files.collect { it.absolutePath } +
+            sourcesDeps.files.collect { it.absolutePath }
+
+    commandLine "java", "-jar", "$dependenciesPath/tests/ext/junit-platform-console-standalone-1.14.4.jar",
+                "execute", "--class-path", cp.join(":"), "--scan-classpath", "$buildDir/testClasses"
+}
+
+tasks.register("diff") {
+    def statusFile = file("$projectDir/statusFile")
+    def file = file(diffFilePath)
+    def trackingClasses = file.readLines()
 
     doLast {
         exec {
-            commandLine 'rm', '-rf', "$buildDir"
+            commandLine "git", "status", "--porcelain"
+            standardOutput = new FileOutputStream(statusFile)
+        }
+        
+        def needCommit = false
+        def changedClasses = []
+        trackingClasses.each {
+            if (statusFile.text.contains(it)) {
+                needCommit = true
+                changedClasses.add(it)
+            }
+        }
+        if(needCommit) {
+            exec {
+                commandLine "git", "commit", "-am", "changed tracked classes: ${changedClasses.join(", ")}"
+            }
         }
     }
-}
 
-tasks.named('test', Test) {
-    useJUnitPlatform()
-    exclude '**/selenium/**'
 
-    testLogging {
-        events 'passed', 'failed', 'skipped'
-    }
-}
 
-tasks.register('selenium-test', Test) {
-    group 'lab3'
-
-    useJUnitPlatform()
-    testClassesDirs = sourceSets.test.output.classesDirs
-    classpath = sourceSets.test.runtimeClasspath
-
-    include '**/selenium/**'
-
-    testLogging {
-        events 'passed', 'failed', 'skipped'
-    }
 }

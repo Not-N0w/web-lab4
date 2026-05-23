@@ -16,7 +16,7 @@ COPY --from=build /home/gradle/build/libs/ ./standalone/deployments/
 COPY ./standalone.xml ./standalone/configuration/
 COPY ./wildfly-20.0.1.Final/modules/system/layers/base/org/postgresql/main/ ./modules/system/layers/base/org/postgresql/main/
 
-RUN /opt/jboss/wildfly/bin/add-user.sh admin password123 --silent
+# RUN /opt/jboss/wildfly/bin/add-user.sh admin password123 --silent
 
 EXPOSE 12030 9990
 
