@@ -2,193 +2,197 @@ package selenium.tests;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import selenium.resources.ConfProperties;
+import org.openqa.selenium.support.ui.WebDriverWait;
 import selenium.pages.HomePage;
 import selenium.pages.LoginPage;
 
+import java.net.MalformedURLException;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-public class HitTest extends selenium.tests.BaseTest {
+public class HitTest extends BaseTest {
+    private HomePage homePage;
+
 
     @BeforeEach
-    public void setUp() {
-        String username = ConfProperties.getProperty("username");
-        String password = ConfProperties.getProperty("password");
-        new LoginPage(dr()).login(username, password);
-
-        HomePage homePage = new HomePage(dr());
-        homePage.setR("1");
+    public void setup() throws MalformedURLException {
+        super.setup();
+        homePage = new LoginPage(dr()).login(
+                System.getenv("username"),
+                System.getenv("password")
+        );
+         homePage.setR("1");
     }
 
     @Test
-    public void hit_success() {
-        HomePage homePage = new HomePage(dr());
-        homePage.setX("-0.5");
-        homePage.setY("0.5");
-        homePage.hit();
+    public void hitIn_success() {
+        String x = "-0.5";
+        String y = "0.5";
 
-        homePage.waitForTableUpdate(homePage.getTableContent());
+        homePage.setX(x);
+        homePage.setY(y);
+        homePage.clickHitButton();
+        homePage.waitForHitsUpdating();
 
-        String x = homePage.getHitFieldTitle(0,0);
-        String y = homePage.getHitFieldTitle(0,1);
-        String r = homePage.getHitFieldTitle(0,2);
-        String hit = homePage.getHitField(0,3);
-
-        assertEquals("-0.5", x);
-        assertEquals("0.5", y);
-        assertEquals("1", r);
-        assertEquals("true", hit);
+        assertEquals(
+                x,
+                homePage.getField(0)
+        );
+        assertEquals(
+                y,
+                homePage.getField(1)
+        );
+        assertEquals(
+                "1",
+                homePage.getField(2)
+        );
+        assertEquals(
+                "true",
+                homePage.getField(3)
+        );
     }
 
     @Test
-    public void hit_fail() {
-        HomePage homePage = new HomePage(dr());
+    public void hitOut_success() {
+        String x = "1";
+        String y = "1";
+
+        homePage.setX(x);
+        homePage.setY(y);
+        homePage.clickHitButton();
+        homePage.waitForHitsUpdating();
+
+        assertEquals(
+                x,
+                homePage.getField(0)
+        );
+        assertEquals(
+                y,
+                homePage.getField(1)
+        );
+        assertEquals(
+                "1",
+                homePage.getField(2)
+        );
+        assertEquals(
+                "false",
+                homePage.getField(3)
+        );
+    }
+
+    @Test
+    public void hitLongNumber() {
+        String x = "1";
+        String y = "0.1784712471984";
+
+        homePage.setX(x);
+        homePage.setY(y);
+        homePage.clickHitButton();
+        homePage.waitForHitsUpdating();
+
+        String[] parts = y.split("\\.");
+        assertEquals(
+                parts[0] + "." + parts[1].charAt(0) + "..." + parts[1].charAt(parts[1].length() - 1),
+                homePage.getField(1)
+        );
+
+        assertEquals(
+                y,
+                homePage.getFieldTitle(1)
+        );
+
+    }
+
+    @Test
+    public void clearHits() {
+        homePage.clickClearButton();
+        homePage.waitForHitsEmpty();
+        assertEquals(0, homePage.getHitsCount());
+    }
+
+    @Test
+    public void yError() {
+        String y1 ="-4", y2="4";
+        String errMsg = "Y value must be from -3 to 3";
+
+        homePage.setY(y1);
+        assertEquals(errMsg, homePage.waitAndGetYErrorMessage());
+        homePage.setY(y2);
+        assertEquals(errMsg, homePage.waitAndGetYErrorMessage());
+    }
+
+    @Test
+    public void xError() {
+        String x1 ="-10", x2="0.51";
+        String errMsg = "X must be from the allowed list";
+
+        homePage.setX(x1);
+        assertEquals(errMsg, homePage.waitAndGetXErrorMessage());
+        homePage.setX(x2);
+        assertEquals(errMsg, homePage.waitAndGetXErrorMessage());
+    }
+
+    @Test
+    public void rError() {
+        String r1 ="-10", r2="0.51";
+        String errMsg = "R must be from the allowed list";
+
+        homePage.setR(r1);
+        assertEquals(errMsg, homePage.waitAndGetRErrorMessage());
+        homePage.setR(r2);
+        assertEquals(errMsg, homePage.waitAndGetRErrorMessage());
+    }
+
+    @Test
+    public void checkPagination() {
+        homePage.setX("0");
+        homePage.setY("0");
+
+        for(int i = 0; i < 10; ++i) {
+            homePage.clickHitButton();
+        }
+        new WebDriverWait(dr(), Duration.ofSeconds(10))
+                .until(d -> homePage.isSecondPageButtonVisible());
+        assertTrue(homePage.isSecondPageButtonVisible());
+    }
+
+    @Test
+    public void uniqueHitsForEachUser() {
         homePage.setX("1");
         homePage.setY("1");
-        homePage.hit();
+        homePage.clickHitButton();
+        homePage.logout();
 
-        homePage.waitForTableUpdate(homePage.getTableContent());
 
-        String x = homePage.getHitFieldTitle(0,0);
-        String y = homePage.getHitFieldTitle(0,1);
-        String r = homePage.getHitFieldTitle(0,2);
-        String hit = homePage.getHitField(0,3);
+        String username = "user" + DateTimeFormatter.ofPattern("yyyyMMddHHmmss").format(LocalDateTime.now());
+        String password = "pass";
 
-        assertEquals("1", x);
-        assertEquals("1", y);
-        assertEquals("1", r);
-        assertEquals("false", hit);
+        homePage = new LoginPage(dr()).clickRegistrationLink().register(
+                username,
+                password
+        );
+        assertEquals(0, homePage.getHitsCount());
     }
+
 
     @Test
     public void hitPlot_inArea() {
-        HomePage homePage = new HomePage(dr());
-
         homePage.clickOnCanvas(-25, 25);
-        homePage.waitForTableUpdate(homePage.getTableContent());
+        homePage.waitForHitsUpdating();
 
-        String r = homePage.getHitFieldTitle(0,2);
-        String hit = homePage.getHitField(0,3);
-
-        assertEquals("1", r);
-        assertEquals("true", hit);
+        assertEquals("1", homePage.getField(2));
+        assertEquals("true", homePage.getField(3));
     }
 
     @Test
     public void hitPlot_outArea() {
-        HomePage homePage = new HomePage(dr());
-
         homePage.clickOnCanvas(25, -25);
-        homePage.waitForTableUpdate(homePage.getTableContent());
+        homePage.waitForHitsUpdating();
 
-        String r = homePage.getHitFieldTitle(0,2);
-        String hit = homePage.getHitField(0,3);
-
-        assertEquals("1", r);
-        assertEquals("false", hit);
-    }
-
-    @Test
-    public void longNumberHit() {
-        HomePage homePage = new HomePage(dr());
-        homePage.setX("1");
-        homePage.setY("0.1784712471984");
-        homePage.hit();
-        homePage.waitForTableUpdate(homePage.getTableContent());
-
-        String titleY = homePage.getHitFieldTitle(0,1);
-        String textY = homePage.getHitField(0,1);
-
-        String[] parts= textY.split("\\.\\.\\.");
-        String titleYPrefix = titleY.substring(0, parts[0].length());
-        String titleYSuffix = titleY.substring(titleY.length() - parts[1].length());
-
-        assertEquals(titleYPrefix, parts[0]);
-        assertEquals(titleYSuffix, parts[1]);
-    }
-
-    @Test
-    public void clearTable() {
-        HomePage homePage = new HomePage(dr());
-        homePage.setX("0");
-        homePage.setY("0");
-        homePage.hit();
-
-        homePage.setX("1");
-        homePage.setY("1");
-        homePage.hit();
-
-        homePage.clear();
-        homePage.waitForTableUpdate(homePage.getTableContent());
-        assertEquals(0, homePage.getHitCount());
-    }
-
-    @Test
-    public void yRestrictions() {
-        HomePage homePage = new HomePage(dr());
-        homePage.setY("4");
-        String msg = homePage.waitForYFailureMessage();
-        assertTrue(msg.contains("Y"));
-
-        homePage.setY("4");
-        msg = homePage.waitForYFailureMessage();
-        assertTrue(msg.contains("Y"));
-    }
-
-    @Test
-    public void xRestrictions() {
-        HomePage homePage = new HomePage(dr());
-        homePage.setX("-10");
-        String msg= homePage.waitForXFailureMessage();
-        assertTrue(msg.contains("X"));
-
-        homePage.setX("0.51");
-        msg = homePage.waitForXFailureMessage();
-        assertTrue(msg.contains("X"));
-    }
-
-    @Test
-    public void rRestrictions() {
-        HomePage homePage = new HomePage(dr());
-        homePage.setR("-10");
-        String msg= homePage.waitForRFailureMessage();
-        assertTrue(msg.contains("R"));
-
-        homePage.setR("0.51");
-        msg = homePage.waitForRFailureMessage();
-        assertTrue(msg.contains("R"));
-    }
-
-    @Test
-    public void pagination() {
-        HomePage homePage = new HomePage(dr());
-        homePage.setX("0");
-        homePage.setY("0");
-        for(int i = 0; i < 9; i++) {
-            homePage.hit();
-        }
-        String msg = homePage.waitForSecondPageButton();
-        assertEquals("2", msg);
-    }
-
-    @Test
-    public void correctHitsForEachUser() {
-        HomePage homePage = new HomePage(dr());
-        homePage.setX("1");
-        homePage.setY("1");
-        homePage.hit();
-
-        homePage.logout();
-
-        String username = "user" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
-        String password = "pass";
-
-        new LoginPage(dr()).moveToRegistration().registration(username, password, password);
-
-        HomePage homePage2 = new HomePage(dr());
-        assertEquals(0, homePage2.getHitCount());
+        assertEquals("1", homePage.getField(2));
+        assertEquals("false", homePage.getField(3));
     }
 }

@@ -1,3 +1,7 @@
+import java.util.jar.JarFile
+import java.security.MessageDigest
+
+
 def dependenciesPath = "$projectDir/libs"
 def diffFilePath = "$projectDir/diff.params"
 
@@ -59,7 +63,6 @@ tasks.register("build", Exec) {
     commandLine "jar", "-cf", "$buildDir/libs/webapp.war", "-C", "$buildDir/war", "."
 }
 
-
 tasks.register("compile-tests", Exec) {
     group = "lab3"
     dependsOn "compile"
@@ -68,9 +71,8 @@ tasks.register("compile-tests", Exec) {
         mkdir "$buildDir/testClasses"
     }
 
-    def testSources = fileTree("$projectDir/src/test/java").matching {
+    def testSources = fileTree("$projectDir/src/test/").matching {
         include "**/*.java"
-        exclude "**/selenium/**"
     }
 
     def testDeps = fileTree("$dependenciesPath/tests/").matching { include( "*.jar")}
@@ -98,35 +100,109 @@ tasks.register("test", Exec) {
             sourcesDeps.files.collect { it.absolutePath }
 
     commandLine "java", "-jar", "$dependenciesPath/tests/ext/junit-platform-console-standalone-1.14.4.jar",
-                "execute", "--class-path", cp.join(":"), "--scan-classpath", "$buildDir/testClasses"
+                "execute", "--class-path", cp.join(":"), "--scan-classpath", "$buildDir/testClasses/",
+                "--exclude-package", "selenium"
+
 }
 
 tasks.register("diff") {
-    def statusFile = file("$projectDir/statusFile")
     def file = file(diffFilePath)
     def trackingClasses = file.readLines()
 
     doLast {
+        def statusStream = new ByteArrayOutputStream()
         exec {
             commandLine "git", "status", "--porcelain"
-            standardOutput = new FileOutputStream(statusFile)
+            standardOutput = statusStream
         }
-        
+        def statusMsg = statusStream.toString()
+
         def needCommit = false
         def changedClasses = []
         trackingClasses.each {
-            if (statusFile.text.contains(it)) {
+            if (statusMsg.contains(it)) {
                 needCommit = true
                 changedClasses.add(it)
             }
         }
         if(needCommit) {
             exec {
-                commandLine "git", "commit", "-am", "changed tracked classes: ${changedClasses.join(", ")}"
+                commandLine "git", "commit", "-am", "Change in tracked classes: ${changedClasses.join(", ")}"
             }
         }
     }
+}
+
+tasks.register("doc") {
+    group = "lab3"
+    dependsOn "build"
+
+    doLast {
+        def war = new JarFile("$buildDir/libs/webapp.war")
+        def files = fileTree("$buildDir/classes").files.collect()
+        def manifestStr = "\n"
+
+        files.each {
+            def path = file("$buildDir/classes").relativePath(it)
+
+            manifestStr += "Name: ${path}\n"
+
+            def entry = war.getEntry("WEB-INF/classes/${path}")
+            def bytes = war.getInputStream(entry).bytes
+            def md5 = MessageDigest.getInstance("MD5").digest(bytes).encodeBase64().toString()
+            def sha1 = MessageDigest.getInstance("SHA-1").digest(bytes).encodeBase64().toString()
+
+            manifestStr += "MD5: ${md5}\n" + "SHA-1: ${sha1}\n\n"
+        }
 
 
+        mkdir "$buildDir/war/META-INF"
+        def manifestFile = file("$buildDir/war/META-INF/MANIFEST.MF")
+        manifestFile.text = manifestStr
 
+        exec {
+            commandLine "jar", "ufm", "$buildDir/libs/webapp.war", manifestFile.absolutePath
+        }
+
+        exec {
+            commandLine "javadoc", "-d", "$buildDir/war/docs",
+                        "-cp", "${dependenciesPath}/runtime/*:${dependenciesPath}/compile-only/*",
+                        "-sourcepath", "$projectDir/src/main/java",
+                        "-subpackages", "com.github.not.n0w.lab4"
+        }
+        exec {
+            commandLine "jar", "uf", "$buildDir/libs/webapp.war",
+                    "-C", "$buildDir/war", "docs"
+        }
+    }
+}
+
+tasks.register("selenium-test") {
+    group = "lab3"
+    dependsOn "compile-tests"
+
+    def sourcesDeps = fileTree("${dependenciesPath}/runtime").matching {include "*.jar"}
+    def testDeps = fileTree("$dependenciesPath/tests").matching {include( "*.jar")}
+
+
+    def cp = ["$buildDir/classes", "$buildDir/testClasses/"] +
+             sourcesDeps.files.collect {it.absolutePath} +
+             testDeps.files.collect {it.absolutePath}
+
+
+    doLast {
+        exec {
+            environment "username", "user"
+            environment "password", "pass"
+            environment "page_url", "http://host.docker.internal:4200"
+            environment "selenium_grid_url", "http://host.docker.internal:4444"
+            environment "registration_page_url", "http://host.docker.internal:8080/realms/lab4/login-actions/registration"
+
+            commandLine "java",
+                    "-jar", "$dependenciesPath/tests/ext/junit-platform-console-standalone-1.14.4.jar",
+                    "execute",
+                    "--class-path", cp.join(":"), "--scan-classpath", "$buildDir/testClasses/",
+                    "--include-package", "selenium"
+        }
+    }
 }

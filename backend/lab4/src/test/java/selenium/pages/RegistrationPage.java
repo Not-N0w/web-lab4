@@ -1,18 +1,17 @@
 package selenium.pages;
 
+import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.FindBy;
 import org.openqa.selenium.support.PageFactory;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
-import selenium.resources.ConfProperties;
 
 import java.time.Duration;
 
 public class RegistrationPage {
-
-    private final WebDriver driver;
+    private final WebDriver webDriver;
 
     @FindBy(id = "username")
     WebElement username;
@@ -29,35 +28,53 @@ public class RegistrationPage {
     @FindBy(css ="#kc-form-options a")
     WebElement loginLink;
 
-    @FindBy(css="#input-error-username span")
+    @FindBy(css="#input-error-container-username span")
     WebElement usernameError;
 
     public RegistrationPage(WebDriver driver) {
-        this.driver = driver;
+        this.webDriver = driver;
         PageFactory.initElements(driver, this);
 
-        new WebDriverWait(driver, Duration.ofSeconds(10))
-                .until(ExpectedConditions.urlContains(ConfProperties.getProperty("registration_page_url")));
+        new WebDriverWait(webDriver, Duration.ofSeconds(10))
+                .until(ExpectedConditions.urlContains("/registration"));
     }
 
-    public void registration(String username, String password, String passwordConfirmation) {
+    public void fillUsername(String username) {
         this.username.sendKeys(username);
+    }
+    public void fillPassword(String password) {
         this.password.sendKeys(password);
-        this.passwordConfirm.sendKeys(passwordConfirmation);
+    }
+    public void fillPasswordConfirm(String passwordConfirm) {
+        this.passwordConfirm.sendKeys(passwordConfirm);
+    }
+    public void clickRegistrationButton() {
         registrationButton.click();
     }
 
-    public void moveToLogin() {
-        loginLink.click();
+    public HomePage register(String username, String password) {
+        this.username.sendKeys(username);
+        this.password.sendKeys(password);
+        this.passwordConfirm.sendKeys(password);
+        this.registrationButton.click();
+
+        new WebDriverWait(webDriver, Duration.ofSeconds(10))
+                .until(ExpectedConditions.urlContains("/home"));
+
+        return new HomePage(webDriver);
     }
 
-    public String getUsernameErrorMessage() {
-        new WebDriverWait(driver, Duration.ofSeconds(10))
-                .until(ExpectedConditions.visibilityOf(usernameError));
-        try {
-            return usernameError.getText();
-        } catch (Exception e) {
-            return null;
-        }
+    public LoginPage toLoginPage() {
+        loginLink.click();
+        new WebDriverWait(webDriver, Duration.ofSeconds(10))
+                .until(ExpectedConditions.urlContains("/auth"));
+        return new LoginPage(webDriver);
     }
+
+    public String waitAndGetError() {
+        new WebDriverWait(webDriver, Duration.ofSeconds(10))
+                .until(ExpectedConditions.visibilityOf(usernameError));
+        return usernameError.getText();
+    }
+
 }

@@ -19,7 +19,7 @@ export class HitsTable implements OnInit {
   loading = false;
 
   hits$ = this.hitService.hits().pipe(
-    map(hits => hits ?? []),
+    map(hits => hits ? [...hits].reverse() : [])
   );
 
   ngOnInit() {

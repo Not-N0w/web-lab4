@@ -1,50 +1,85 @@
 package selenium.tests;
 
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import selenium.resources.ConfProperties;
+import org.openqa.selenium.support.ui.WebDriverWait;
 import selenium.pages.HomePage;
 import selenium.pages.LoginPage;
 import selenium.pages.RegistrationPage;
 
+import java.net.MalformedURLException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-public class AuthTest extends selenium.tests.BaseTest {
+public class AuthTest extends BaseTest {
+
+    private LoginPage loginPage;
+
+    @BeforeEach
+    public void setup() throws MalformedURLException {
+        super.setup();
+        loginPage = new LoginPage(dr());
+    }
+
     @Test
-    void registration_success() {
-        String username = "user" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
+    public void login_success() {
+        String username = System.getenv("username");
+        String password = System.getenv("password");
+
+        HomePage homePage = loginPage.login(username, password);
+        assertEquals(username, homePage.getUsername());
+    }
+
+    @Test
+    public void registration_success() {
+        String username = "user" + DateTimeFormatter.ofPattern("yyyyMMddHHmmss").format(LocalDateTime.now());
         String password = "pass";
 
-        new LoginPage(dr()).moveToRegistration().registration(username, password, password);
-        assertEquals(username, new HomePage(dr()).getUsername());
+        RegistrationPage registrationPage = loginPage.clickRegistrationLink();
+
+        String usernameOnHomePage = registrationPage.register(username, password)
+                .getUsername();
+
+        assertEquals(username, usernameOnHomePage);
     }
 
     @Test
-    void logout() {
-        String username = ConfProperties.getProperty("username");
-        String password = ConfProperties.getProperty("password");
-        new LoginPage(dr()).login(username, password).logout();
+    public void registration_fail() {
+        String username = "user" + DateTimeFormatter.ofPattern("yyyyMMddHHmmss").format(LocalDateTime.now());
+        String password = "pass";
+
+        RegistrationPage registrationPage = loginPage.clickRegistrationLink();
+
+
+        LoginPage loginPage = registrationPage.register(username, password)
+                .logout();
+
+        registrationPage = loginPage.clickRegistrationLink();
+        registrationPage.fillUsername(username);
+        registrationPage.fillPassword(password);
+        registrationPage.fillPasswordConfirm(password);
+        registrationPage.clickRegistrationButton();
+
+        assertTrue(
+                registrationPage.waitAndGetError().contains("Username already exists.")
+        );
+
     }
 
     @Test
-    void registration_fail_usernameExists() {
-        String username = ConfProperties.getProperty("username");
-        String password = ConfProperties.getProperty("password");
+    public void logout_success() {
+        String username = System.getenv("username");
+        String password = System.getenv("password");
 
-        RegistrationPage registrationPage = new LoginPage(dr()).moveToRegistration();
-        registrationPage.registration(username, password, password);
-        assertEquals("Username already exists.", registrationPage.getUsernameErrorMessage());
-        assertFalse(dr().getCurrentUrl().contains("page_url"));
+        loginPage.login(username, password).logout();
+
+        assertTrue(
+                dr().getCurrentUrl().contains("/auth")
+        );
     }
 
-    @Test
-    void login_success() {
-        String username = ConfProperties.getProperty("username");
-        String password = ConfProperties.getProperty("password");
 
-        new LoginPage(dr()).login(username, password);
-        assertEquals(username, new HomePage(dr()).getUsername());
-    }
 }

@@ -38,5 +38,12 @@ services:
     ports:
       - "4200:4200"
 
+  selenium:
+    image: seleniarm/standalone-chromium:latest
+    shm_size: 2gb
+    ports:
+      - "4444:4444"
+      - "7900:7900"
+
 volumes:
   db-data-volume:

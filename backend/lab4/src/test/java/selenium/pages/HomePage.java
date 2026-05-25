@@ -1,8 +1,6 @@
 package selenium.pages;
 
-import org.openqa.selenium.By;
-import org.openqa.selenium.WebDriver;
-import org.openqa.selenium.WebElement;
+import org.openqa.selenium.*;
 import org.openqa.selenium.interactions.Actions;
 import org.openqa.selenium.support.FindBy;
 import org.openqa.selenium.support.PageFactory;
@@ -16,18 +14,10 @@ import java.util.List;
 public class HomePage {
     private final WebDriver driver;
 
-    public HomePage(WebDriver driver) {
-        this.driver = driver;
-        PageFactory.initElements(driver, this);
-
-        new WebDriverWait(driver, Duration.ofSeconds(10))
-                .until(ExpectedConditions.visibilityOf(username));
-    }
-
-    @FindBy(css = ".info-name")
+    @FindBy(css=".info-name")
     WebElement username;
 
-    @FindBy(css = ".info-group button")
+    @FindBy(css = ".info-group.logged-in button")
     WebElement logoutButton;
 
     @FindBy(css = "input[formcontrolname='x']")
@@ -42,8 +32,6 @@ public class HomePage {
     @FindBy(css = "button[type='submit']")
     WebElement hitButton;
 
-    @FindBy(css = "table tbody tr")
-    List<WebElement> hits;
 
     @FindBy(css = "canvas")
     WebElement canvas;
@@ -63,21 +51,12 @@ public class HomePage {
     @FindBy(css = "p-table button[aria-label='2']")
     WebElement secondPageButton;
 
-    public void setX(String x) {
-        xInput.clear();
-        xInput.sendKeys(x);
-    }
-    public void setY(String y) {
-        yInput.clear();
-        yInput.sendKeys(y);
-    }
-    public void setR(String r) {
-        rInput.clear();
-        rInput.sendKeys(r);
-    }
+    public HomePage(WebDriver driver) {
+        this.driver = driver;
+        PageFactory.initElements(driver, this);
 
-    public void hit() {
-        hitButton.click();
+        new WebDriverWait(driver, Duration.ofSeconds(10))
+                .until(ExpectedConditions.visibilityOf(username));
     }
 
     public String getUsername() {
@@ -86,34 +65,107 @@ public class HomePage {
 
     public LoginPage logout() {
         logoutButton.click();
-
-        return new LoginPage(driver);
+        return  new LoginPage(driver);
     }
 
-    public String getHitField(int rowIndex, int columnIndex) {
-        if (rowIndex < 0 || rowIndex >= hits.size()) {
-            throw new IndexOutOfBoundsException("Нет строки с индексом " + rowIndex);
+    public void setR(String r) {
+        rInput.clear();
+        rInput.sendKeys(r);
+    }
+
+    public void setX(String x) {
+        xInput.clear();
+        xInput.sendKeys(x);
+    }
+
+    public void setY(String y) {
+        yInput.sendKeys(Keys.chord(Keys.CONTROL, "a"), Keys.BACK_SPACE);
+        yInput.sendKeys(Keys.TAB);
+        yInput.sendKeys(y);
+    }
+
+    public void clickHitButton() {
+        hitButton.click();
+    }
+
+    public boolean isSecondPageButtonVisible() {
+        try {
+            return secondPageButton != null && secondPageButton.isDisplayed();
         }
-
-        WebElement row = hits.get(rowIndex);
-        return row.findElements(By.tagName("td")).get(columnIndex).getText().trim();
-    }
-
-    public String getHitFieldTitle(int rowIndex, int columnIndex) {
-        if (rowIndex < 0 || rowIndex >= hits.size()) {
-            throw new IndexOutOfBoundsException("Нет строки с индексом " + rowIndex);
+        catch (StaleElementReferenceException e) {
+            return false;
         }
-
-        WebElement row = hits.get(rowIndex);
-        return row.findElements(By.tagName("td")).get(columnIndex).getAttribute("title");
     }
 
-    public int getHitCount() {
-        return hits.size();
+    public void clickClearButton() {
+        clearButton.click();
     }
-    public List<WebElement> getHits() {
-        return hits;
+
+    public void waitForHitsUpdating() {
+        By rowsLocator = By.cssSelector("table tbody tr");
+
+        String oldFirstRowText;
+        try {
+            List<WebElement> oldRows = driver.findElements(rowsLocator);
+            oldFirstRowText = oldRows.isEmpty() ? "" : oldRows.get(0).getText();
+        } catch (StaleElementReferenceException e) {
+            oldFirstRowText = "";
+        }
+        final String snapshot = oldFirstRowText;
+
+        new WebDriverWait(driver, Duration.ofSeconds(10))
+                .until(d -> {
+                    try {
+                        List<WebElement> rows = d.findElements(rowsLocator);
+                        if (rows.isEmpty()) return false;
+                        return !rows.get(0).getText().equals(snapshot);
+                    } catch (StaleElementReferenceException e) {
+                        return false;
+                    }
+                });
     }
+    public void waitForHitsEmpty() {
+        new WebDriverWait(driver, Duration.ofSeconds(10))
+                .until(d -> d.findElements(By.cssSelector("table tbody tr")).isEmpty());
+    }
+
+    public String getField(int index) {
+        By rowsLocator = By.cssSelector("table tbody tr");
+        return new WebDriverWait(driver, Duration.ofSeconds(5))
+                .ignoring(StaleElementReferenceException.class)
+                .until(d -> d.findElements(rowsLocator).get(0).getText().split(" ")[index]);
+    }
+
+    public String getFieldTitle(int index) {
+        By rowsLocator = By.cssSelector("table tbody tr");
+        return new WebDriverWait(driver, Duration.ofSeconds(5))
+                .ignoring(StaleElementReferenceException.class)
+                .until(d -> d.findElements(rowsLocator).get(0)
+                        .findElement(By.cssSelector("td:nth-child(" + (index + 1) + ")"))
+                        .getAttribute("title"));
+    }
+    public int getHitsCount() {
+        By rowsLocator = By.cssSelector("table tbody tr");
+        return driver.findElements(rowsLocator).size();
+    }
+
+    public String waitAndGetYErrorMessage() {
+        new WebDriverWait(driver, Duration.ofSeconds(10))
+                .until(d -> yErrorMessage != null && yErrorMessage.isDisplayed());
+        return yErrorMessage.getText();
+    }
+    public String waitAndGetXErrorMessage() {
+        new WebDriverWait(driver, Duration.ofSeconds(10))
+                .until(d -> xErrorMessage != null && xErrorMessage.isDisplayed());
+        return xErrorMessage.getText();
+    }
+
+    public String waitAndGetRErrorMessage() {
+        new WebDriverWait(driver, Duration.ofSeconds(10))
+                .until(d -> rErrorMessage != null && rErrorMessage.isDisplayed());
+        return rErrorMessage.getText();
+    }
+
 
     public void clickOnCanvas(int xOffset, int yOffset) {
         new Actions(driver)
@@ -122,45 +174,6 @@ public class HomePage {
                 .perform();
     }
 
-    public String getTableContent() {
-        return driver.findElement(By.cssSelector("table tbody")).getText();
-    }
-
-    public void waitForTableUpdate(String oldContent) {
-        System.out.println(driver.findElement(By.cssSelector("table tbody")).getText());
-
-        new WebDriverWait(driver, Duration.ofSeconds(10))
-                .until(d -> !getTableContent().equals(oldContent));
-
-        System.out.println("\n" + driver.findElement(By.cssSelector("table tbody")).getText());
-
-    }
-    public void clear() {
-        clearButton.click();
-    }
-
-    public String waitForYFailureMessage() {
-        new WebDriverWait(driver, Duration.ofSeconds(10))
-                .until(ExpectedConditions.visibilityOf(yErrorMessage));
-        return yErrorMessage.getText();
-    }
-
-    public String waitForXFailureMessage() {
-        new WebDriverWait(driver, Duration.ofSeconds(10))
-                .until(ExpectedConditions.visibilityOf(xErrorMessage));
-        return xErrorMessage.getText();
-    }
-
-    public String waitForRFailureMessage() {
-        new WebDriverWait(driver, Duration.ofSeconds(10))
-                .until(ExpectedConditions.visibilityOf(rErrorMessage));
-        return rErrorMessage.getText();
-    }
-
-    public String waitForSecondPageButton() {
-        new WebDriverWait(driver, Duration.ofSeconds(10))
-                .until(ExpectedConditions.visibilityOf(secondPageButton));
-        return secondPageButton.getText();
-    }
 
 }
+

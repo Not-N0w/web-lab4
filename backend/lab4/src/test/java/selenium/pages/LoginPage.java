@@ -10,8 +10,7 @@ import org.openqa.selenium.support.ui.WebDriverWait;
 import java.time.Duration;
 
 public class LoginPage {
-
-    private final WebDriver driver;
+    WebDriver driver;
 
     @FindBy(id = "username")
     WebElement username;
@@ -33,17 +32,36 @@ public class LoginPage {
                 .until(ExpectedConditions.urlContains("/auth"));
     }
 
-    public HomePage login(String username, String password) {
+    public void fillUsername(String username) {
         this.username.sendKeys(username);
+    }
+
+    public void fillPassword(String password) {
         this.password.sendKeys(password);
+    }
+
+    public HomePage clickLoginButton() {
         loginButton.click();
         return new HomePage(driver);
     }
 
-    public RegistrationPage moveToRegistration() {
+    public RegistrationPage clickRegistrationLink() {
         new WebDriverWait(driver, Duration.ofSeconds(10))
                 .until(ExpectedConditions.visibilityOf(registrationLink));
         registrationLink.click();
+
+        new WebDriverWait(driver, Duration.ofSeconds(10))
+                .until(ExpectedConditions.urlContains("/registration"));
         return new RegistrationPage(driver);
     }
+
+    public HomePage login(String username, String password) {
+        this.username.sendKeys(username);
+        this.password.sendKeys(password);
+        this.loginButton.click();
+
+        return new HomePage(driver);
+    }
+
+
 }
