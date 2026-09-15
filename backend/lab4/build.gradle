@@ -1,5 +1,6 @@
 plugins {
     id 'java'
+    id 'war'
 }
 
 group = 'com.github.not.n0w'
@@ -43,6 +44,12 @@ dependencies {
     testImplementation 'com.fasterxml.jackson.core:jackson-databind:2.15.2'
     testImplementation 'com.jayway.jsonpath:json-path:2.8.0'
     implementation("org.seleniumhq.selenium:selenium-java:4.43.0")
+    testImplementation("org.junit.platform:junit-platform-launcher:1.11.0-M2")}
+
+
+
+
+war {
+    archiveBaseName = "webapp"
+    version = ""
 }
-
-

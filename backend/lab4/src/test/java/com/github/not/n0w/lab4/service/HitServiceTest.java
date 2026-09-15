@@ -3,6 +3,7 @@ package com.github.not.n0w.lab4.service;
 import com.github.not.n0w.lab4.dto.HitRequestDto;
 import com.github.not.n0w.lab4.dto.HitResponseDto;
 import com.github.not.n0w.lab4.model.Hit;
+import com.github.not.n0w.lab4.monitoring.mbeans.HitsCounter;
 import com.github.not.n0w.lab4.repository.HitRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,6 +26,9 @@ class HitServiceTest {
 
     @Mock
     HitRepository hitRepository;
+
+    @Mock
+    HitsCounter hitsCounter;
 
     @Mock
     AreaCheckService areaCheckService;

@@ -26,6 +26,14 @@ public class HitController {
         hitService.hit(hit);
     }
 
+    @PostMapping("/public/loadtest/hit")
+    public void loadTestHit(@RequestBody HitRequestDto hit) {
+        if (hit == null || hit.getX() == null || hit.getY() == null || hit.getR() == null) {
+            throw new HttpMessageNotReadableException("Invalid request body. Check x, y, and r values.");
+        }
+        hitService.hit(hit);
+    }
+
     @GetMapping("all")
     public List<HitResponseDto> all() {
         return hitService.getAll();

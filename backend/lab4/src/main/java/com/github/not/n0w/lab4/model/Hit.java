@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 import javax.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Data
 @Builder
@@ -30,4 +31,19 @@ public class Hit {
     private String currentTime;
     private Double executionTime;
 
+    public Hit(Long id, String userId, BigDecimal x, BigDecimal y, BigDecimal r, Boolean hit, String currentTime, Double executionTime) {
+        this.x = x;
+        this.y = y;
+        this.r = r;
+        this.hit = hit;
+        this.currentTime = currentTime;
+        this.executionTime = executionTime;
+        this.id = id;
+        this.userId = userId;
+    }
+
+    @Transient
+    private long thread1Id;
+    @Transient
+    private long thread2Id;
 }

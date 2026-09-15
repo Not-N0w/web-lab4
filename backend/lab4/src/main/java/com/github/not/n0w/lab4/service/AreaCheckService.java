@@ -7,8 +7,16 @@ import java.math.BigDecimal;
 
 @Service
 public class AreaCheckService {
+    private final BigDecimal zero = BigDecimal.ZERO;
+
+    public int getQuadrant(BigDecimal x, BigDecimal y) {
+        if(x.compareTo(zero) >= 0 && y.compareTo(zero) >= 0) return 0;
+        else if(x.compareTo(zero) < 0 && y.compareTo(zero) > 0) return 1;
+        else if(x.compareTo(zero) < 0 && y.compareTo(zero) < 0) return 2;
+        else return 3;
+    }
+
     public boolean checkArea(BigDecimal x, BigDecimal y, BigDecimal r) {
-        BigDecimal zero = BigDecimal.ZERO;
         if(r.compareTo(zero) < 0) {
             r = r.negate();
             x = x.negate();
