@@ -21,23 +21,26 @@ public abstract class BaseTest {
 
     @BeforeEach
     public void setup() throws MalformedURLException {
-        ChromeOptions options = new ChromeOptions();
-        options.addArguments("--no-sandbox");
-        options.addArguments("--disable-dev-shm-usage");
-        options.addArguments(
-                "--unsafely-treat-insecure-origin-as-secure=" +
-                        "http://host.docker.internal:4200," +
-                        "http://host.docker.internal:8080," +
-                        "http://host.docker.internal:12030"
-        );
-        //driver = new ChromeDriver();
-        //driver.manage().window().maximize();
-
-         driver = new RemoteWebDriver(
-                new URL(System.getenv("selenium_grid_url")),
-                options
-         );
-         driver.get(System.getenv("page_url"));
+        if("true".equals(System.getenv("is_selenium_remote"))) {
+            ChromeOptions options = new ChromeOptions();
+            options.addArguments("--no-sandbox");
+            options.addArguments("--disable-dev-shm-usage");
+            options.addArguments(
+                    "--unsafely-treat-insecure-origin-as-secure=" +
+                            "http://host.docker.internal:4200," +
+                            "http://host.docker.internal:8080," +
+                            "http://host.docker.internal:12030"
+            );
+            driver = new RemoteWebDriver(
+                    new URL(System.getenv("selenium_grid_url")),
+                    options
+            );
+        }
+        else {
+            driver = new ChromeDriver();
+            driver.manage().window().maximize();
+        }
+        driver.get(System.getenv("page_url"));
         new WebDriverWait(driver, Duration.ofSeconds(10))
                 .until(ExpectedConditions.urlContains("/auth"));
 

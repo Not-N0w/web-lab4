@@ -1,10 +1,12 @@
 FROM gradle:jdk11 AS build
 
 COPY settings.gradle ./
-COPY standart-build.gradle ./build.gradle
+COPY build.gradle ./build.gradle
 COPY gradlew ./
 COPY gradle/ gradle/
+
 COPY src src
+COPY libs libs
 
 RUN ./gradlew clean build --no-daemon
 

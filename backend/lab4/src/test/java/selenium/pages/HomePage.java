@@ -48,8 +48,6 @@ public class HomePage {
     @FindBy(css = "form .form-item:nth-child(3) p-message[severity='error'] span")
     WebElement rErrorMessage;
 
-    @FindBy(css = "p-table button[aria-label='2']")
-    WebElement secondPageButton;
 
     public HomePage(WebDriver driver) {
         this.driver = driver;
@@ -89,12 +87,8 @@ public class HomePage {
     }
 
     public boolean isSecondPageButtonVisible() {
-        try {
-            return secondPageButton != null && secondPageButton.isDisplayed();
-        }
-        catch (StaleElementReferenceException e) {
-            return false;
-        }
+        return !driver.findElements(By.cssSelector("p-table button[aria-label='2']"))
+                .isEmpty();
     }
 
     public void clickClearButton() {

@@ -16,3 +16,5 @@ env/
 backend/lab4/gradle/*
 !backend/lab4/gradle/wrapper/*
 backend/lab4/gradle/dist/*
+backend/lab4/lab4.jfr
+backend/lab4/wildfly-20.0.1.Final/

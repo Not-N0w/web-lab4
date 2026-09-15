@@ -16,6 +16,7 @@ public class RegistrationPage {
     @FindBy(id = "username")
     WebElement username;
 
+
     @FindBy(id = "password")
     WebElement password;
 

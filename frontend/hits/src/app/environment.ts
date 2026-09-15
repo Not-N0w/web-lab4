@@ -9,6 +9,6 @@ export const environment = {
     realm: 'lab4',
     clientId: 'angular-client',
   },
-  apiBaseUrl: `http://${host}:12030/lab4-1.0-SNAPSHOT`,
-  wsUrl: `http://${host}:12030/lab4-1.0-SNAPSHOT/ws`
+  apiBaseUrl: `http://${host}:12030/webapp`,
+  wsUrl: `http://${host}:12030/webapp/ws`
 };
