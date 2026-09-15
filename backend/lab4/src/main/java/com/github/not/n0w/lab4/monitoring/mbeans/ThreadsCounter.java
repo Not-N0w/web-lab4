@@ -25,10 +25,10 @@ public class ThreadsCounter implements ThreadsCounterMXBean{
         String endTime = threadEndTimes.get(thread.getId());
 
         if(startTime == null) {
-            log.info("Time of thread {} is still not set", thread.getId());
+            log.info("Start time of thread {} is still not set", thread.getId());
         }
-        if(endTime == null) {
-
+        if (endTime == null) {
+            log.info("End time of thread {} is still not set", thread.getId());
         }
 
         HitThreadInfo info = new HitThreadInfo(
