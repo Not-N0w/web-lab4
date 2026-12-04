@@ -2,7 +2,7 @@
 
 ITMO University | JVM Monitoring, Profiling and Performance Analysis
 
-[Full Laboratory Report](report.md)
+[Full Laboratory Report](report.pdf)
 
 ## Assignment
 
